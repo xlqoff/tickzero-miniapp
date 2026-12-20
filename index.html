@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TICKZERO Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #08080a;
+      --surface: #111115;
+      --surface-2: #17171d;
+      --line: #272730;
+      --line-strong: #383846;
+      --red: #e0202a;
+      --red-soft: rgba(224, 32, 42, 0.14);
+      --silver: #d4d4d8;
+      --text: #f5f5f7;
+      --muted: #9a9aa6;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top right, rgba(224,32,42,0.12), transparent 40%), var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 16px 14px 88px;
+      min-height: 100vh;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      background: linear-gradient(135deg, #121216, #0c0c0f);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      margin-bottom: 14px;
+    }
+    .logo-wrap {
+      width: 52px;
+      height: 52px;
+      border-radius: 10px;
+      background: #000;
+      border: 1px solid var(--line-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .logo-wrap img { width: 100%; height: 100%; object-fit: contain; }
+    .logo-fallback { font-weight: 900; letter-spacing: 1px; color: var(--red); font-size: 16px; display: none; }
+    .brand-tag { color: var(--red); font-size: 11px; font-weight: 800; letter-spacing: 1.6px; text-transform: uppercase; }
+    .brand-title { font-size: 16px; font-weight: 800; margin-top: 2px; }
+    .brand-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .panel { display: none; animation: fade .18s ease; }
+    .panel.active { display: block; }
+    @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .card.hero {
+      background: linear-gradient(160deg, #161013 0%, #101014 60%);
+      border-color: rgba(224, 32, 42, 0.35);
+    }
+    .card-title { font-size: 15px; font-weight: 800; margin: 6px 0 4px; }
+    .muted { color: var(--muted); font-size: 13px; line-height: 1.45; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      color: var(--silver);
+    }
+    .pill.red { background: var(--red-soft); border-color: rgba(224,32,42,0.45); color: #ff6b72; }
+    .pill.ok { background: rgba(34,197,94,0.12); border-color: rgba(34,197,94,0.35); color: #4ade80; }
+
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+    .stat { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 8px; text-align: center; }
+    .stat-val { font-size: 15px; font-weight: 800; color: var(--text); }
+    .stat-lbl { font-size: 10px; color: var(--muted); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.4px; }
+
+    .row { display: flex; gap: 8px; margin-top: 10px; }
+    .col { flex: 1; }
+    label { display: block; font-size: 11px; color: var(--muted); margin: 10px 0 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+    input, select, button {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line-strong);
+      background: #0c0c10;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--red); }
+    button { cursor: pointer; font-weight: 700; transition: 0.15s ease; }
+    button.primary { background: var(--red); border-color: var(--red); color: #fff; }
+    button.primary:active { transform: scale(0.98); opacity: 0.92; }
+    button.ghost { background: var(--surface-2); border-color: var(--line); color: var(--silver); }
+    button.sm { width: auto; padding: 7px 10px; font-size: 12px; }
+
+    .list-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .list-item:last-child { border-bottom: 0; padding-bottom: 0; }
+    .stage-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .toast { font-size: 12px; margin-top: 8px; min-height: 16px; color: var(--silver); }
+    .toast.err { color: #ff6b72; }
+    .toast.ok { color: #4ade80; }
+
+    .nav {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      background: rgba(12, 12, 16, 0.95);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--line);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+      gap: 6px;
+      z-index: 20;
+    }
+    .nav-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      padding: 8px 4px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+    .nav-btn.active {
+      background: var(--red-soft);
+      border-color: rgba(224, 32, 42, 0.4);
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="logo-wrap">
+      <img src="./58.jpg" alt="TICKZERO" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" />
+      <div class="logo-fallback">TZ</div>
+    </div>
+    <div>
+      <div class="brand-tag">TICKZERO ORGANISATION</div>
+      <div class="brand-title">PUBG MOBILE ESPORTS</div>
+      <div class="brand-sub">Official Launch: 01.01.2027 • CIS &amp; Ukraine</div>
+    </div>
+  </header>
+
+  <!-- HOME -->
+  <section id="tab-home" class="panel active">
+    <div class="card hero">
+      <span class="pill red">OFFICIAL</span>
+      <div class="card-title" style="font-size:19px;margin-top:10px;">A NEW ERA BEGINS.</div>
+      <div class="muted">Единый центр регистрации игроков, управления составами, сессий RANKED LEAGUE и турнирной сетки GRAND EVENT S1.</div>
+      <div class="stats">
+        <div class="stat"><div class="stat-val">01.01</div><div class="stat-lbl">Launch 2027</div></div>
+        <div class="stat"><div class="stat-val">18</div><div class="stat-lbl">Teams / Lobby</div></div>
+        <div class="stat"><div class="stat-val">$1000</div><div class="stat-lbl">Grand Event</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <span class="pill">RANKED LEAGUE S1</span>
+      <div class="card-title">Регулярные рейтинговые сессии</div>
+      <div class="muted">04.01.2027 — 28.02.2027 • Старт в 18:00 и 21:00 • Лимит 18 команд на сессию • 1 сессия в день на команду.</div>
+      <div class="row">
+        <button class="primary" onclick="switchTab('leagues')">Перейти к записи</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <span class="pill red">GRAND EVENT S1</span>
+      <div class="card-title">Главный турнир сезона • $1000</div>
+      <div class="muted">Поэтапный отбор сильнейших составов без дублей слотов.</div>
+      <div class="stage-grid">
+        <span class="pill">1/8</span>
+        <span class="pill">1/4</span>
+        <span class="pill">1/2</span>
+        <span class="pill">FINAL</span>
+        <span class="pill red">GRAND FINAL</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- LEAGUES -->
+  <section id="tab-leagues" class="panel">
+    <div class="card">
+      <span class="pill">RANKED LEAGUE S1</span>
+      <div class="card-title">Запись команды на сессию</div>
+      <div class="muted">Правило: не более 1 сессии в день на одну команду. Максимум 18 команд в лобби.</div>
+
+      <label>Дата сессии</label>
+      <input id="regDate" type="date" value="2027-01-04" />
+
+      <label>Время старта (МСК / Киев)</label>
+      <select id="regTime">
+        <option value="18:00">18:00</option>
+        <option value="21:00">21:00</option>
+      </select>
+
+      <div class="row">
+        <button class="primary" onclick="registerSession()">Заявить команду</button>
+      </div>
+      <div id="regToast" class="toast"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="margin-top:0;">Мои заявки</div>
+      <div id="regList" class="muted">Пока нет активных заявок.</div>
+    </div>
+  </section>
+
+  <!-- TEAM -->
+  <section id="tab-team" class="panel">
+    <div class="card">
+      <div class="card-title" style="margin-top:0;">Состав команды</div>
+      <label>Название и тег</label>
+      <div class="row">
+        <input id="teamName" placeholder="Название команды" />
+        <input id="teamTag" placeholder="ТЕГ" style="max-width:110px;text-transform:uppercase;" />
+      </div>
+      <div class="row">
+        <button class="ghost" onclick="saveTeamMeta()">Сохранить команду</button>
+      </div>
+
+      <label>Добавить игрока</label>
+      <div class="row">
+        <input id="memberNick" placeholder="Ник PUBG MOBILE" />
+        <select id="memberSlot" style="max-width:125px;">
+          <option value="MAIN">Основной</option>
+          <option value="SUB">Запасной</option>
+        </select>
+      </div>
+      <div class="row">
+        <button class="primary" onclick="addMember()">Добавить в состав</button>
+      </div>
+      <div id="teamToast" class="toast"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="margin-top:0;">Активный и удалённый состав</div>
+      <div id="rosterList" class="muted">Состав пока пуст.</div>
+    </div>
+  </section>
+
+  <!-- PROFILE -->
+  <section id="tab-profile" class="panel">
+    <div class="card">
+      <div class="card-title" style="margin-top:0;">Профиль игрока</div>
+      <div class="muted" id="tgUserLabel">Telegram: локальный режим</div>
+
+      <label>Игровой ник</label>
+      <input id="pubgNick" placeholder="Введите ник в PUBG MOBILE" />
+
+      <label>PUBG MOBILE ID</label>
+      <input id="pubgId" inputmode="numeric" placeholder="Например: 5123456789" />
+
+      <div class="row">
+        <button class="primary" onclick="saveProfile()">Сохранить профиль</button>
+      </div>
+      <div id="profileToast" class="toast"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="margin-top:0;">Экспорт данных</div>
+      <div class="muted">Локальная копия профиля, команды и заявок (JSON) для проверки перед подключением API.</div>
+      <div class="row">
+        <button class="ghost" onclick="exportData()">Скопировать JSON</button>
+      </div>
+      <div id="exportToast" class="toast"></div>
+    </div>
+  </section>
+
+  <nav class="nav">
+    <button class="nav-btn active" data-tab="home" onclick="switchTab('home')">Главная</button>
+    <button class="nav-btn" data-tab="leagues" onclick="switchTab('leagues')">Турниры</button>
+    <button class="nav-btn" data-tab="team" onclick="switchTab('team')">Команда</button>
+    <button class="nav-btn" data-tab="profile" onclick="switchTab('profile')">Профиль</button>
+  </nav>
+
+  <script>
+    const API_BASE = ""; // Заполнить при подключении FastAPI бэкенда (например: https://api.tickzero.org)
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      try { tg.ready(); tg.expand(); } catch (_) {}
+      const u = tg.initDataUnsafe?.user;
+      if (u) {
+        document.getElementById("tgUserLabel").textContent =
+          `Telegram: ${u.first_name || ""} ${u.username ? "(@" + u.username + ")" : ""} • ID ${u.id}`;
+      }
+    }
+
+    const DEFAULT_STATE = {
+      profile: { nick: "", id: "" },
+      team: { name: "", tag: "" },
+      roster: [],
+      regs: []
+    };
+    const state = Object.assign({}, DEFAULT_STATE, JSON.parse(localStorage.getItem("tz_state_v2") || "{}"));
+    const persist = () => localStorage.setItem("tz_state_v2", JSON.stringify(state));
+
+    function setToast(id, text, type = "") {
+      const el = document.getElementById(id);
+      el.textContent = text;
+      el.className = "toast" + (type ? " " + type : "");
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById("tab-" + tab).classList.add("active");
+      document.querySelector(`.nav-btn[data-tab="${tab}"]`).classList.add("active");
+    }
+
+    function renderRegs() {
+      const el = document.getElementById("regList");
+      if (!state.regs.length) {
+        el.innerHTML = '<div class="muted">Пока нет активных заявок.</div>';
+        return;
+      }
+      el.innerHTML = state.regs.map((r, i) => `
+        <div class="list-item">
+          <div>
+            <div><strong>${r.date}</strong> • ${r.time}</div>
+            <div class="muted">RANKED LEAGUE S1</div>
+          </div>
+          <button class="ghost sm" onclick="cancelReg(${i})">Отменить</button>
+        </div>
+      `).join("");
+    }
+
+    function registerSession() {
+      const date = document.getElementById("regDate").value;
+      const time = document.getElementById("regTime").value;
+      if (!date) return setToast("regToast", "Укажи дату сессии.", "err");
+      const sameDay = state.regs.find(r => r.date === date);
+      if (sameDay) {
+        return setToast("regToast", `Команда уже заявлена на ${date} (${sameDay.time}). Лимит: 1 сессия в день.`, "err");
+      }
+      state.regs.push({ date, time });
+      persist();
+      renderRegs();
+      setToast("regToast", `Заявка сохранена: ${date} в ${time}.`, "ok");
+    }
+
+    function cancelReg(i) {
+      state.regs.splice(i, 1);
+      persist();
+      renderRegs();
+    }
+
+    function saveTeamMeta() {
+      state.team.name = document.getElementById("teamName").value.trim();
+      state.team.tag = document.getElementById("teamTag").value.trim().toUpperCase();
+      persist();
+      setToast("teamToast", "Данные команды сохранены.", "ok");
+    }
+
+    function renderRoster() {
+      const el = document.getElementById("rosterList");
+      if (!state.roster.length) {
+        el.innerHTML = '<div class="muted">Состав пока пуст.</div>';
+        return;
+      }
+      el.innerHTML = state.roster.map((m, i) => `
+        <div class="list-item" style="opacity:${m.removed ? '0.6' : '1'}">
+          <div>
+            <strong>${m.nick}</strong>
+            <span class="pill ${m.slot === 'MAIN' ? 'red' : ''}">${m.slot}</span>
+            ${m.removed ? '<span class="pill">удалён</span>' : ''}
+          </div>
+          <button class="ghost sm" onclick="toggleMember(${i})">${m.removed ? 'Восстановить' : 'Убрать'}</button>
+        </div>
+      `).join("");
+    }
+
+    function addMember() {
+      const nick = document.getElementById("memberNick").value.trim();
+      const slot = document.getElementById("memberSlot").value;
+      if (!nick) return setToast("teamToast", "Введи ник игрока.", "err");
+      state.roster.push({ nick, slot, removed: false });
+      document.getElementById("memberNick").value = "";
+      persist();
+      renderRoster();
+      setToast("teamToast", `Игрок ${nick} добавлен (${slot}).`, "ok");
+    }
+
+    function toggleMember(i) {
+      state.roster[i].removed = !state.roster[i].removed;
+      persist();
+      renderRoster();
+    }
+
+    function saveProfile() {
+      const nick = document.getElementById("pubgNick").value.trim();
+      const id = document.getElementById("pubgId").value.trim();
+      if (!nick || !id) return setToast("profileToast", "Заполни ник и PUBG MOBILE ID.", "err");
+      state.profile = { nick, id };
+      persist();
+      setToast("profileToast", "Профиль сохранён локально.", "ok");
+    }
+
+    function exportData() {
+      const json = JSON.stringify(state, null, 2);
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(json)
+          .then(() => setToast("exportToast", "JSON скопирован в буфер обмена.", "ok"))
+          .catch(() => setToast("exportToast", "Не удалось скопировать автоматически.", "err"));
+      } else {
+        setToast("exportToast", "Буфер обмена недоступен в этом браузере.", "err");
+      }
+    }
+
+    // Init fields
+    document.getElementById("teamName").value = state.team.name || "";
+    document.getElementById("teamTag").value = state.team.tag || "";
+    document.getElementById("pubgNick").value = state.profile.nick || "";
+    document.getElementById("pubgId").value = state.profile.id || "";
+    renderRegs();
+    renderRoster();
+  </script>
+</body>
+</html>
